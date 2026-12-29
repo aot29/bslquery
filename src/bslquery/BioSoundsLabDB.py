@@ -177,6 +177,28 @@ class BioSoundsLabDB(BioSoundsLabBase):
         cursor.execute(queries.COUNT_SPECIES_WITH_THRESHOLD, params)
         return self._fetchone_scalar(cursor)
 
+    @db_query
+    def count_species_with_threshold_by_year(self, cursor, site_prefix, year, model_name, threshold=0.5):
+        """
+        Counts the number of species in a site above a threshold.
+
+        site_prefix: prefix in the sites table in the database
+        year: year queried
+        model_name: name of a model as stored in the database
+        threshold: float threshold for this species and model
+        returns: int
+        """
+        site_id = self.fetch_site_id_by_prefix(site_prefix)
+        model_id = self.fetch_model_id_by_model_name(model_name)
+        params = {
+            "site_id": site_id,
+            "year": year,
+            "model_id": model_id,
+            "threshold": threshold,
+        }
+        cursor.execute(queries.COUNT_SPECIES_WITH_THRESHOLD_BY_YEAR, params)
+        return self._fetchone_scalar(cursor)
+
 
     @db_query
     def fetch_species_with_threshold(self, cursor, site_prefix, model_name, threshold=0.5):
@@ -194,9 +216,32 @@ class BioSoundsLabDB(BioSoundsLabBase):
         params = {
             "site_id": site_id,
             "model_id": model_id,
-            "threshold": threshold
+            "threshold": threshold,
         }
         cursor.execute(queries.FETCH_SPECIES_WITH_THRESHOLD, params)
+        return self._rows_as_dicts(cursor)
+
+    @db_query
+    def fetch_species_with_threshold_by_year(self, cursor, site_prefix, year, model_name, threshold=0.5):
+        """
+        Gets the species in a site and year above a threshold.
+        Returns the entry with the highest confidence, one entry per species.
+
+        site_prefix: prefix in the sites table in the database
+        year: year queried
+        model_name: name of a model as stored in the database
+        threshold: float threshold for this species and model
+        returns: list of dict
+        """
+        site_id = self.fetch_site_id_by_prefix(site_prefix)
+        model_id = self.fetch_model_id_by_model_name(model_name)
+        params = {
+            "site_id": site_id,
+            "model_id": model_id,
+            "threshold": threshold,
+            "year": year
+        }
+        cursor.execute(queries.FETCH_SPECIES_WITH_THRESHOLD_BY_YEAR, params)
         return self._rows_as_dicts(cursor)
 
 
@@ -207,6 +252,15 @@ class BioSoundsLabDB(BioSoundsLabBase):
         Returns: list of dict
         """
         cursor.execute(queries.SITES)
+        return self._rows_as_dicts(cursor)
+
+    @db_query
+    def sites_years(self, cursor):
+        """
+        Fetches all sites in the database.
+        Returns: list of dict
+        """
+        cursor.execute(queries.SITES_YEARS)
         return self._rows_as_dicts(cursor)
 
     @db_query
